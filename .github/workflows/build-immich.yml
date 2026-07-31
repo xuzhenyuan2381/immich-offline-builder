@@ -1,31 +1,32 @@
-name: Build Immich Offline Tar Package
-# 支持手动触发工作流
+name: Build Immich Offline Tar
+
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
-  build_offline_images:
+  pull-and-save:
     runs-on: ubuntu-latest
     steps:
-      - name: Pull Immich all images
+      - name: Pull Immich images
         run: |
           docker pull ghcr.io/immich-app/immich-server:release
           docker pull ghcr.io/immich-app/immich-microservices:release
           docker pull ghcr.io/immich-app/immich-web:release
+          docker pull ghcr.io/tensorchord/pgvecto-rs:pg14-v0.2.0
 
-      - name: Export images to tar archive
+      - name: Save all images to tar
         run: |
-          docker save -o immich-offline.tar \
-            ghcr.io/immich-app/immich-server:release \
-            ghcr.io/immich-app/immich-microservices:release \
-            ghcr.io/immich-app/immich-web:release
+          docker save \
+          ghcr.io/immich-app/immich-server:release \
+          ghcr.io/immich-app/immich-microservices:release \
+          ghcr.io/immich-app/immich-web:release \
+          ghcr.io/tensorchord/pgvecto-rs:pg14-v0.2.0 \
+          -o immich-offline-full.tar
 
-      - name: Generate Release & Upload Tar
-        uses: softprops/action-gh-release@v2
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
         with:
-          files: immich-offline.tar
-          tag_name: latest
-          name: Immich 离线镜像包
-          body: 包含 immich-server / microservices / web release镜像
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: immich-offline-full
+          path: immich-offline-full.tar
