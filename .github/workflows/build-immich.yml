@@ -1,0 +1,31 @@
+name: Build Immich Offline Tar Package
+# 支持手动触发工作流
+on:
+  workflow_dispatch:
+
+jobs:
+  build_offline_images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull Immich all images
+        run: |
+          docker pull ghcr.io/immich-app/immich-server:release
+          docker pull ghcr.io/immich-app/immich-microservices:release
+          docker pull ghcr.io/immich-app/immich-web:release
+
+      - name: Export images to tar archive
+        run: |
+          docker save -o immich-offline.tar \
+            ghcr.io/immich-app/immich-server:release \
+            ghcr.io/immich-app/immich-microservices:release \
+            ghcr.io/immich-app/immich-web:release
+
+      - name: Generate Release & Upload Tar
+        uses: softprops/action-gh-release@v2
+        with:
+          files: immich-offline.tar
+          tag_name: latest
+          name: Immich 离线镜像包
+          body: 包含 immich-server / microservices / web release镜像
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
